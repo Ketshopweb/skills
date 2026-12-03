@@ -1,8 +1,12 @@
 # Pages and Sections
 
 Read this before calling any page tool. It is the map; exact field shapes, ranges and examples
-come from the server: call the `guide` tool (no arguments; one Thai document; read it once per
-session). `page_read` also returns an op summary in `ops`. If this file and `guide` disagree, `guide` wins.
+come from the server: call the `guide` tool with no arguments once per session (core rules +
+table of contents, in Thai), then ask for the topics you need — `guide({ topic: "ops" })`,
+`"box"`, `"doc"`, `"zones"`, `"section-types"`, `"links"`, `"examples"` — or
+`guide({ search: "<op or key name>" })`. For the values one key accepts use
+`options_read({ target: "box" | "box:<kind>" | "ops:<op>" | … })`. `page_read` also returns an
+op summary in `ops`. If this file and `guide` disagree, `guide` wins.
 
 ## 1. Draft vs live
 
@@ -29,8 +33,11 @@ string for system pages and site-wide parts).
 - `locked: true` = managed by the system, `page_apply` is refused. `hasDraft: true` = unpublished work.
 - Footer and blog sidebar: nothing per visitor or per page, and **no product lists** (refused on save).
 - Blog posts are not pages: use the `post_*` tools.
-- URLs of product-list, product-detail and blog pages are set per shop and language: never
-  hard-code `/products`, `/blog` or a product URL; link by page reference (see elements.md).
+- URLs of five system pages — product list, product detail, blog list, blog post, blog tag —
+  are set per shop and per language (a shop can rename them; the old name then redirects).
+  `page_list` → `path` shows the main-language form for this shop. Never hard-code `/products`,
+  `/blog` or a product URL; link by page reference (see elements.md). You have no tool to change
+  these URLs — a person sets them in the page settings.
 
 ## 3. The page document
 
@@ -88,24 +95,28 @@ The same box model is used by Sections and Elements; each kind accepts a subset.
 
 | Group | Keys | Plain meaning |
 |---|---|---|
-| Layout | `layout`, `grid`, `dir`, `wrap`, `align`, `distribute`, `gap`, `clip`, `order` | row / column or grid, alignment, spacing between children, per-screen child order |
+| Layout | `layout`, `grid`, `dir`, `wrap`, `align`, `distribute`, `gap`, `clip`, `order` | row / column or grid, alignment, spacing between children, per-screen child order. A grid is flowing (default), `place: "manual"` (pieces sit in their own cells) or `place: "masonry"` |
 | Spacing | `pad`, `mar` (Elements only), `vmar` (Sections only) | inner padding; outer margin; a Section's top / bottom gap, which replaces the site-wide gap at that join |
 | Size | `w`, `h`, `minW`, `maxW`, `minH`, `maxH`, `contain` (Sections only) | px, `"fit"`, `"fill"` or `"50%"`; `contain` = content width: `"site"`, `"full"` or px |
 | Fill | `fill` | colour, gradient, or image |
 | Look | `opacity`, `radius`, `border`, `shadow` | transparency, corner rounding, border, shadow |
-| Grid cell | `cs`, `rs`, `self`, `selfX` | for a piece inside a grid parent: columns / rows spanned, position in the cell |
+| Grid cell | `cs`, `rs`, `col`, `row`, `self`, `selfX` | for a piece inside a grid parent: columns / rows spanned, start cell in a manual grid (desktop only), position in the cell |
 | Sticky | `sticky` | Elements only (some kinds); stays on screen while its group scrolls past |
+| Effects | `fx` | a list of effects, at most one of each kind (`appear`, `hover`, `press`, `loop`, `speed`, `scrollfx`, `shine`, `gradient`, `count`, `tilt`, `text`, `rotate`, `ticker`); which kinds a Section / Element kind may carry, and which pairs clash, is in `guide({ topic: "box" })`. The editor canvas does not play them; preview and the storefront do |
 
 - Colours are `{"token": "<id>"}` (site colours such as `primary`, `text`, `surface`, `line`,
-  and the dark set `dark`, `on-dark`, …) or `{"hex": "#RRGGBB"}`. **Prefer tokens**: they follow
-  the site style. The token list is in `guide`.
+  the shop's extra colours `extra-1`…`extra-3` when the shop set them, and the dark set `dark`,
+  `on-dark`, …) or `{"hex": "#RRGGBB"}`. **Prefer tokens**: they follow the site style. The
+  token list is in `guide({ topic: "box" })`; the shop's current values in `design_read`.
 - Image fill: `fill: { kind: "image", ref: "media:<id>", mode?, pos?, fixed?, size?, tint?, tintAlpha? }`.
   The `ref` comes from `media_list` (or an upload). **Never a URL.** A deleted file draws no image.
 - Out-of-range or malformed values are **rejected** (the message gives the range), never rounded.
+  Check before writing: `options_read({ target: "box" })` for a Section, `"box:<kind>"` for an
+  Element kind (only the keys that kind takes).
 
 ## 7. The read → apply loop
 
-`guide` (once) → `page_list` → `page_read({ pageId })` → `page_apply({ pageId, ops })` (1–100
+`guide` (once, then topics as needed) → `page_list` → `page_read({ pageId })` → `page_apply({ pageId, ops })` (1–100
 ops) → open the returned `previewUrl` (or call `page_preview`) → repeat. Rules of `page_apply`:
 
 - **All or nothing.** The first invalid op means nothing is saved; the error names the op number
@@ -122,7 +133,7 @@ ops) → open the returned `previewUrl` (or call `page_preview`) → repeat. Rul
   Section, `e…` = Element). You cannot reference a generated id inside the same batch — unless
   you pass your own `id` on `section.add` / `node.add` (a–z, 0–9, `_`, `-`, max 64 chars, unique
   in the whole page). Supplying ids lets one batch add and then fill.
-- Limits: 100 ops per call; 400 Elements per Section.
+- Limits: 100 ops per call; 400 Elements per Section; 200 Sections per page.
 
 Preview: `page_preview({ pageId, lang? })` returns `{ url, expiresAt }`. The link shows the
 **whole site as draft** on the real storefront with a "draft" banner, is valid 30 minutes, and
@@ -142,9 +153,12 @@ page; for `blog-sidebar` the blog list.
 
 ## 9. Publishing (only with `site:publish`)
 
-`page_publish({ pageId })` (also `"footer"`, `"blog-sidebar"`), `site_publish()` (menu, header,
-site style, product display), `styles_publish()` (Global CSS), `component_publish({ key })`.
-There is no single "publish everything" call for you.
+`page_publish({ pageId })` (also `"footer"`, `"blog-sidebar"`) publishes only that page.
+`site_publish()` publishes the whole site-wide draft: menus, header, site style, buttons,
+languages, product display, blog look, SEO defaults — plus parts you cannot read when a person
+changed them (its first answer lists those under `notVisibleToYou`; tell the person).
+`styles_publish()` (Global CSS), `component_publish({ key })`.
+There is no single "publish everything" call for you. Details: site.md.
 
 Every publish / settings / delete tool is **two-step**:
 
@@ -194,6 +208,6 @@ publish. `nothingToPublish: true` = draft equals live.
 
 Site-level ops are **not** `page_apply` ops; they belong to their own tools: `menu.*` /
 `header.*` (`menu_ops`), `lang.*` (`lang_ops`), `tokens.set` / `shape.set` / `type.set` /
-`brand.set` / `buttons.*` / `btnkind.*` / `themes.put` (`design_ops`), `card.*` / `word.set`
-(`card_ops`), `plist.set` (`list_ops`), `pdetail.set` (`detail_ops`). Shared component
+`brand.set` / `buttons.*` / `btnkind.*` / `themes.put` (`design_ops`), `seo.set` (`seo_ops`),
+`card.*` / `word.set` (`card_ops`), `plist.set` (`list_ops`), `pdetail.set` (`detail_ops`). Shared component
 definitions are edited as files (`files_pull` → edit → `files_push`), not with `page_apply`.

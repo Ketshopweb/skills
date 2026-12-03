@@ -1,6 +1,6 @@
 # Ketshopweb MCP tools
 
-The server registers **66 tools**. You only see the ones your connection's scopes allow (see `connect.md`). Exact input schemas arrive with `tools/list`; op shapes, value ranges and worked examples come from the `guide` and `element_guide` tools. Do not invent fields.
+The server registers **69 tools**. You only see the ones your connection's scopes allow (see `connect.md`). Exact input schemas arrive with `tools/list`; op shapes and worked examples come from the `guide` and `element_guide` tools, and the values one field accepts from `options_read`. Do not invent fields.
 
 ## Markers
 
@@ -12,12 +12,12 @@ The server registers **66 tools**. You only see the ones your connection's scope
 | `LIVE` | Changes, or can change, the live site at once. Always ask the person first. |
 
 Scopes: `R` = `pages:read`, `W` = `pages:write`, `M` = `media:write`, `P` = `site:publish`.
-Count by scope: R 28 · W 20 · M 9 · P 9.
+Count by scope: R 30 · W 21 · M 9 · P 9.
 
 ## The two-step confirm (all `site:publish` tools)
 
 1. Call **without** `confirm`. Nothing happens. The answer is a summary of what would change plus a check value (`seq`, or `updatedAt` for `page_settings` / `page_delete`).
-2. Show the summary to the person and ask.
+2. Show the summary to the person and ask. For `site_publish`, also tell them every part listed under `notVisibleToYou` (changes a person made in parts you cannot read) before asking.
 3. Only if they agree, call again with `confirm: true` **and the same check value**.
 4. If the draft or the page changed in between, the call is refused and nothing happens: start again from step 1 and ask again.
 
@@ -27,8 +27,16 @@ There is no "publish everything" tool. Pages, the site-wide draft, Global CSS, s
 
 | Tool | Purpose | Scope | Marker |
 |---|---|---|---|
-| `guide` | Rules, every page op with its shape, box values and ranges, the shop's languages. Read once at the start (text is Thai). | R | read |
-| `element_guide` | Rules, limits and working example sources for Ai section Elements (TSX). Read before `element_check` / `element_write`. | R | read |
+| `guide` | The editing guide (Thai), split into topics. No arguments = core rules + table of contents (topic ids with sizes). `topic` = full text of one id or up to 5 ids. `search` = only the matching passages. | R | read |
+| `element_guide` | Same form for Ai section Elements (TSX): no arguments = the steps + table of contents; topics such as `rules:fast`, `rules:products`, `rules:settings`, `rules:worker`, `examples`, `motion`, `slots`, `media`, `speed`, `links`. Read the rules before `element_check` / `element_write`. | R | read |
+| `options_read` | What a field accepts before you write it: type, range, choices, default, whether it can differ per screen, and which op / tool writes it. `target` = `element:<kind>` · `box` · `box:<kind>` · `section:<type>` · `site:menu\|header\|design\|card\|list\|detail\|blog\|seo\|langs` · `page-settings` · `ops:<op>`. Optional `key` (one key or a prefix), `page` + `id` (a real Section / Element: adds current values and shop-specific choices). No `target` = the list of targets. | R | read |
+
+How the guides answer:
+
+- Neither guide can return its whole text. One answer is at most 24,000 characters; topics that do not fit are named so you can ask again.
+- `topic` ids come from the table of contents (`rules`, `ops`, `box`, `links`, `media`, `menu`, `design`, `publish`, `languages`, `element:<kind>` …). An unknown id is an error that suggests close ids.
+- `search` takes 2–80 characters, is case-insensitive, and several words must all appear in the same passage. It returns up to 12 passages with their topic id. `topic` + `search` searches inside those topics only.
+- Only `topic` and `search` are accepted; any other argument is an error.
 
 ## Pages
 
@@ -47,11 +55,11 @@ There is no "publish everything" tool. Pages, the site-wide draft, Global CSS, s
 | `page_apply` | Apply 1–100 ops (`section.*`, `node.*`, `words.set`, shared-component and Ai ops) to the current draft. All or nothing. Returns `seq`, `made` (new ids), `previewUrl`. | W | draft |
 
 - Ops apply on top of the current draft; people may be editing the same page. The later write of the same field wins. `lockVersion` is accepted but ignored.
-- Unknown fields or wrong types are an error, never silently dropped.
+- Unknown fields or wrong types are an error, never silently dropped. A refused Element setting ends with the values it accepts and a pointer to `options_read`.
 - Locked system pages cannot be edited.
 - `pageId` is a numeric id or a system page key (`home`, `footer`, …) from `page_list`.
 - Translating = `words.set` with `lang`. Only words are per language; structure, images and links are shared.
-- Images are referenced as `media:<id>` (from `media_list`), never as URLs.
+- Images are referenced as `media:<id>` (from `media_list`), never as URLs (the one exception: an Image Element's `cfg.source: "link"` when the shop itself supplies an https image link).
 
 ## Ai section / Element.tsx
 
@@ -82,17 +90,17 @@ After a pull, read `AGENTS.md` in the folder first. A snapshot belongs to the co
 
 | Tool | Purpose | Scope | Marker |
 |---|---|---|---|
-| `media_list` | Files (images, videos, PDFs), newest first, 60 per page; filters `q`, `folder`, `kind`; `after` for the next page. Each item has a `ref`. | R | read |
+| `media_list` | Files, newest first, 60 per page; filters `q`, `folder`, `kind` (`image`, `video`, `pdf`, `model`, `caption`); `after` for the next page. Each item has a `ref`. | R | read |
 | `media_get` | One file plus `usedIn` (pages / components, draft or live). Check before deleting or replacing. | R | read |
 | `media_folders` | All folders: id, name, parent. | R | read |
 | `media_size` | Make (once) a smaller copy of an image and get its ref `media:<id>?s=<size>`. Max 16 sizes per file. | W | library |
-| `media_upload_link` | One-time link (10 min) + shell command to upload ONE local file. The server never fetches URLs — download first. | M | library |
+| `media_upload_link` | Add ONE file, two ways. With `url` (https, public web host): the server downloads and stores it in this call and returns the item (≤ 10 MB, 60 URL downloads per hour per connection). Without `url`: a one-time link (10 min) + shell command to upload a local file. | M | library |
 | `media_update` | Change a file's name, alt text or decorative flag. | M | library |
 | `media_move` | Move files to a folder. Refs do not change. | M | library |
 | `media_folder_create` | Create a folder (max 8 levels). | M | library |
 | `media_folder_rename` | Rename a folder. | M | library |
 | `media_folder_move` | Move a folder with its contents. | M | library |
-| `media_replace_link` | One-time link to replace a file's content, same id and ref. Published pages that use it are rebuilt at once. | M | **LIVE** — confirm when in use |
+| `media_replace_link` | Replace a file's content, same id and ref (same kind of file). With `url` the server downloads the new content in this call; without it you get a one-time link. Published pages that use it are rebuilt at once. | M | **LIVE** — confirm when in use |
 | `media_delete` | Delete files. Cannot be undone. A live page that uses the file loses it at once. | M | **LIVE** — confirm when in use |
 | `media_folder_delete` | `mode: "up"` moves contents to the parent (nothing deleted). `mode: "all"` deletes the folder with every file inside. | M | **LIVE** (`all`) — confirm when in use |
 
@@ -106,6 +114,15 @@ Confirm for these three is conditional: if any affected file is used by a page o
 | `lang_ops` | `lang.add`, `lang.remove`, `lang.move`, `lang.set`, `lang.main`. A new language starts hidden so translations can be prepared. `dryRun` supported. | W | draft |
 
 Ask the person before adding, removing, showing a language or switching the main language: these reshape the live site (URLs, redirects) once published.
+
+## Site-wide SEO defaults
+
+| Tool | Purpose | Scope | Marker |
+|---|---|---|---|
+| `seo_read` | Default Title / Description / Keywords per language and the default share image, what the storefront actually uses (`used`), which pages set their own SEO (`ownSeo`), `limits`, `pending`. | R | read |
+| `seo_ops` | Batch of `seo.set` ops, all or nothing: per language `{ title?, desc?, keywords? }`, or `{ image: "media:<id>" \| null }` (shared by all languages). `dryRun` supported. | W | draft |
+
+A page's own SEO (`page_settings`, live at once) wins field by field over these defaults. Canonical cannot be set yet.
 
 ## Menu and header
 
@@ -125,7 +142,7 @@ Links to categories, products, blog posts and blog categories must use ids that 
 | `font_add_google` | Add a Google Fonts family to the font library by name; the server stores the files as the shop's own. | W | draft |
 | `font_upload_link` | One-time link (10 min) + command to upload font files as one new family (.ttf .otf .woff .woff2). | W | draft |
 | `font_remove` | Remove a font from the draft library. If it is in use and `confirm` is not `true`, nothing is removed and the answer lists where; ask, then send `confirm: true`. Places that used it return to the default font. | W | draft — confirm when in use |
-| `styles_read` | Global CSS draft (shared classes usable in Element source) + `lockVersion`. | R | read |
+| `styles_read` | Global CSS draft (shared classes usable in Element source) + `lockVersion`. Also `advancedCss`: the status only (exists / on / size / live) of the shop's Advanced CSS, which you can neither read nor change. | R | read |
 | `styles_write` | Replace the whole Global CSS draft. Send `lockVersion` from `styles_read`. `dryRun` supported. Write it before an Element that uses a new class. | W | draft |
 
 Write Elements with the shop's classes from `design_read` (not fixed colours) so they follow later style changes.
@@ -147,7 +164,7 @@ All three `*_ops` are all-or-nothing, support `dryRun`, and are refused as stale
 
 | Tool | Purpose | Scope | Marker |
 |---|---|---|---|
-| `catalog_lists` | Category tree, tags, brands, and running promotions (`deals`) with the ids product queries and promotion Elements need. | R | read |
+| `catalog_lists` | Category tree, tags, brands, and promotions (`deals`: flash, gift, coupon) with the ids product queries, promotion and coupon Elements need. | R | read |
 | `products_pool` | Browse products to find ids (24 per page; `pool`: `all`, `featured`, `sale`; `search`, `cats`). | R | read |
 | `products_query` | Run a product query exactly as the storefront would; returns the product cards (guest prices). | R | read |
 
@@ -176,10 +193,10 @@ Products themselves (names, prices, stock) cannot be edited through this server.
 
 | Tool | Step 1 (no `confirm`) returns | Step 2 (`confirm: true` +) | Effect |
 |---|---|---|---|
-| `page_publish` (`pageId`) | changes, `seq`, `nothingToPublish` | `seq` | Publishes one page's draft (also `footer`). Blog post bodies and locked pages are refused. |
-| `site_publish` | changed parts, `seq` | `seq` | Publishes the site-wide draft: menu, header, site style, product display, languages. Every page changes. |
-| `styles_publish` | changed classes, affected pages, `seq` | `seq` | Publishes Global CSS; published pages using changed classes are rebuilt. |
-| `component_publish` (`key`) | live pages affected, `seq` | `seq` | Publishes a shared component; every published page using it changes. |
+| `page_publish` (`pageId`) | changes, `seq`, `nothingToPublish` | `seq` | Publishes ONLY that page's draft (its Sections, Elements, words in every language, and the components it uses; `pageId` may also be `footer` or `blog-sidebar`). No menu, header, style or other site-wide part goes with it. Blog post bodies and locked pages are refused. |
+| `site_publish` | `changes`, `parts` (each with a label and `youCanRead`), `notVisibleToYou`, `seq` | `seq` | Publishes the whole site-wide draft: menus, header, site style (brand, colours, themes, fonts, shape, buttons), languages, product display and blog look, SEO defaults — **and** parts you cannot read if a person changed them (social links, cookie banner, promotion popups, coupon look, system words other than the product-card words). Every page changes. Advanced CSS is never published by this tool. |
+| `styles_publish` | changed classes, affected pages, `seq` (the Global CSS `lockVersion`) | `seq` | Publishes Global CSS; published pages using changed classes are rebuilt. |
+| `component_publish` (`key`) | live pages affected, `seq` (the component's `lockVersion`) | `seq` | Publishes a shared component; every published page using it changes. |
 | `page_settings` (`pageId` + fields) | current values, `wouldBecome`, `updatedAt` | `updatedAt` | Changes name, `enabled`, URLs (`routes`), SEO. No draft — live at once. Old URLs redirect to new ones. |
 | `page_delete` (`pageId`) | name, URLs, menus, `updatedAt` | `updatedAt` | Deletes a custom page from the live site. Cannot be undone. Not for system pages, home, footer. |
 | `post_publish` (`postId`) | check, titles, permalinks, `seq` | `seq` | Publishes (or schedules) a post draft. Blocking problems = refused; fix with `post_apply`. |

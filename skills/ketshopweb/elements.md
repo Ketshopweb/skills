@@ -1,15 +1,18 @@
 # Elements
 
 Elements are the pieces inside a `custom` Section (and inside the slots of an Ai section).
-This file is the map. Exact settings, ranges, defaults and a worked example per kind come from
-the `guide` tool (no arguments) — read the heading for the kind you are about to use. When this
-file and `guide` disagree, `guide` wins.
+This file is the map. Exact settings and a worked example per kind come from the `guide` tool:
+`guide({ topic: "element:<kind>" })` for the kind you are about to use (up to 5 topics per call;
+`"element-kinds"` lists every kind with its box keys, cfg keys and words). Ranges, choices and
+defaults of each setting come from `options_read({ target: "element:<kind>" })`, and the box keys
+a kind takes from `"box:<kind>"`. When this file and `guide` disagree, `guide` wins.
 
 ## 1. The tree
 
 - `Section.nodes` is an ordered tree. A node: `{ id, kind, name?, hidden?, hideOn?, link?, box?,
   screens?, cfg?, cfgOn?, children? }`.
-- Only containers have `children`: `group`, `tabs` (children are `tab` only) and `tab`.
+- Only containers have `children`: `group`, `tabs` (children are `tab` only), `tab`, and
+  `table` (children are `tcell` only — see the table row below).
 - Groups nest up to **4 levels** inside a Section (the Section's own box is not counted; a `tabs`
   and its `tab` panes count as one level). Max **400 Elements per Section**.
 - Ids are unique across the whole page. Pass your own `id` on `node.add` (a–z, 0–9, `_`, `-`,
@@ -21,7 +24,7 @@ file and `guide` disagree, `guide` wins.
 
 | Where | Set with | Holds |
 |---|---|---|
-| `box` (+ `screens`) | `node.box` + `device` | size, spacing, fill, look — each kind accepts only some box keys (listed per kind in `guide`) |
+| `box` (+ `screens`) | `node.box` + `device` | size, spacing, fill, look, effects (`fx`) — each kind accepts only some box keys (`options_read` target `box:<kind>`) |
 | `cfg` (+ `cfgOn`) | `node.cfg` + `device` | the kind's own settings. `desktop` is the base; `tablet` / `mobile` override. `null` in `patch` = back to default |
 | words | `words.set` on the **Section** | all text and file references, key `"<elementId>.<word>"`; per language with `lang` |
 
@@ -36,10 +39,12 @@ file and `guide` disagree, `guide` wins.
 
 ## 3. Media references
 
-- Files are referenced as `media:<id>` — find them with `media_list`, or upload
-  (`media_upload_link`, needs the `media:write` permission; otherwise ask the person to upload).
+- Files are referenced as `media:<id>` — find them with `media_list`, or add one with
+  `media_upload_link` (needs the `media:write` permission; otherwise ask the person to upload):
+  pass `url` for an https file on the public web (the server downloads it and returns the ref),
+  or call without `url` for a one-time upload link for a local / generated file.
 - **Never put a URL** where a media ref is expected (rejected, including images from other sites).
-  An image you fetched or generated must be uploaded to the library first.
+  An image from the web or one you generated must be in the library first.
 - A smaller rendition: `media_size({ id, size })` returns a ref like `media:<id>?s=400x300`; use
   the returned ref. Pick a size matching where it is drawn.
 
@@ -77,21 +82,26 @@ file and `guide` disagree, `guide` wins.
 | `text` | Text block | `text` (rich) | See section 6 |
 | `divider` | Line | — | cfg: `style`, `thick`, `color`, `len`, `align` |
 | `image` | Picture | `src`, `srcT`, `srcM` (media), `alt` | See section 8 |
-| `video` | Library file, YouTube or Vimeo | `src`, `poster` (media), `title` | `cfg.source` + `cfg.vid` = the video **id, not a URL**. Autoplay is always muted. Not drawn until it has a file / id |
+| `video` | Library file, YouTube or Vimeo | `src`, `poster`, `cc` (media), `title` | `cfg.source` + `cfg.vid` = the video **id, not a URL**. Autoplay is always muted. Not drawn until it has a file / id. `cc` = a caption file (`.vtt`, kind `caption`): one file for every language, set in the main-language words only; file source only |
 | `button` | Button | `text` (plain, ≤ 80) | See section 7 |
 | `icon` | Icon from the built-in sets | `label` | `cfg.icon` = a name from the list in `guide` (unknown name → error with suggestions). No SVG / URL. Give linked icons a `label` |
 | `faq` | Question / answer list with optional title | `title`, `sub`, `<item>.q`, `<item>.a` (rich) | List Element. Starts with items `q1`, `q2` |
 | `accordion` | Collapsible list | `<item>.q`, `<item>.a` (rich) | List Element, like `faq` without title |
 | `tabs` + `tab` | Tab set; each `tab` is a pane holding Elements | `<tabId>.label` | ≤ 12 tabs. `node.add` `tabs` **without** an id creates 3 filled tabs (`made` order is fixed); **with** an id creates an empty set — add `tab` children yourself. A `tab` cannot be hidden, linked or moved to another set; no `tabs` inside a `tab` |
-| `slide` | Image slider | `<item>.src`, `<item>.srcM` (media), `<item>.alt` | List Element; per-item `link`, `tint`, `alpha`, `blur`. Slides without an image are not shown. Height via `cfg.fixH` / `cfg.h`, not the box |
-| `countdown` | Countdown clock | `uD`, `uH`, `uM`, `uS` (unit labels) | `cfg.at` = target time in **epoch milliseconds** (not seconds, not a date string). Not drawn until set |
+| `slide` | Image slider | `<item>.src`, `<item>.srcT`, `<item>.srcM` (media), `<item>.alt` | List Element; per-item `link`, `tint`, `alpha`, `blur`. Slides without an image are not shown. Height via `cfg.ratio`, or `cfg.fixH` + `cfg.h`, not the box |
+| `countdown` | Countdown clock | `uD`, `uH`, `uM`, `uS` (unit labels) | `cfg.at` = target time in **epoch milliseconds** (not seconds, not a date string). Not drawn until set. `cfg.to: "open"` counts to the site's reopening time instead (for the maintenance notice page; nothing drawn when no reopening time is set) |
 | `marquee` | Endless scrolling strip of texts / logos | `<item>.text`, or `<item>.src` (media) + `<item>.alt` | List Element, ≥ 1 item; item `kind: "img"` = image; optional `icon`, `link` per item |
 | `compare` | Before / after image with a draggable divider | `picB`, `picA` (media), `lbB`, `lbA` | Needs both images to be drawn. All settings shared across screens. Height follows `cfg.ratio` |
-| `table` | Data table | `<rowId>.<colId>` (plain, ≤ 500) | `cfg.rows` / `cfg.cols` are id lists; **column ids start with `c`**. New rows / columns and their words must be in the same batch, `words.set` **before** `node.cfg`. Empty cell = no word (do not write `""`) |
+| `table` | Data table | `<rowId>.<colId>` (plain, ≤ 500; optional `…~doc` for inline styling) | `cfg.rows` (`{ id, h? }`) / `cfg.cols` (`{ id, w? }`) are id lists; **column ids start with `c`**. New rows / columns and their words must be in the same batch, `words.set` **before** `node.cfg`. Empty cell = no word (do not write `""`). `cfg.cells` = per-cell look and merged cells (`rs` / `cs`), sent as a whole. A cell that holds Elements is a `tcell` child (`cfg.at` = `"<rowId>.<colId>"`) with text, icon, image, button, divider or groups of those |
 | `html` | Shop-supplied HTML | `code` | **JavaScript is stripped** (`<script>` shows as text, `on…` attributes and `javascript:` links removed). Prefer system Elements or an Ai section when possible |
 | `facebook` | Facebook Page plugin | — | `cfg.url` = canonical page URL. Inside look belongs to Facebook; the Element takes no box look. All settings shared across screens |
+| `form` | Contact form, a form from the shop's Forms menu, or an e-mail box that opens one | `submit`, `close`, `done`, `missing`, `login`, `fail`; contact mode: `<field>.label`, `<field>.warn`, `pdpa` (rich), `pdpaWarn` | `cfg.mode`: `contact` (default; fixed fields name, email, phone, subject, message) / `pick` (`cfg.formId`; questions come live from the shop) / `email`. **`cfg.emails` (who gets notified) is not yours to set** — a person sets it in the back office; an op that sets it is refused |
+| `map` | Google map (embed, no JavaScript) | — | `cfg.place` and / or `cfg.lat` + `cfg.lng` (together), `cfg.zoom`, `cfg.h` (per screen), `cfg.still`. Needs the shop's Google Maps key, which only a person can set (back office › Google Map); no key or no place = nothing drawn — tell the person. Put the address as a Text Element nearby too; never invent an address |
+| `search` | Search box + button | `hint`, `go` (empty = the storefront's own words) | Sends `?q=` to the product list page (`cfg.scope: "product"`, default) or the blog list (`"blog"`) of the page's language; the target is worked out by the system. `cfg.look`, `cfg.size`, `cfg.suggest` (`false` = plain form without suggestions) |
+| `dbd` | DBD Registered trust mark | — | `cfg.script` = the code the shop received from DBD (or its param). Paste only what the shop gave you; **never write or guess a param**. Old trustmarkthai codes and non-DBD text draw nothing |
 | `product` | Product Highlight: product cards from a query | — | `cfg.from` (`latest`, `cat`, `tag`, `brand`, `promo`, `random`, `pick`, …), `count`, `sort`, columns, slider. Ids from `catalog_lists` / `products_pool`; test with `products_query`. Card look = the site's product card |
 | `flashsale` | Product Promotion: one deal (header, timer, its products) | `head`, `logo` (media) | `cfg.kind` (`flash` / `gift` / `coupon`) + `cfg.promo` (deal id from `catalog_lists`). A deal that applies to all products needs `cfg.all: true` or no cards are drawn |
+| `coupons` | Shop coupons: coupon cards with a copy-code button | `title`, `sub` | `cfg.from`: `auto` (default: every coupon the shop marked to show that is running) / `pick` + `cfg.picked` (coupon ids **as strings**, from `catalog_lists` deals of kind coupon). `cfg.layout`, `cfg.sort`, `cfg.max`. Look follows the shop's coupon look unless `cfg.style: "own"` |
 | `blog` | Blog Highlight: article cards | — | `cfg.from`: `latest` / `pick` / `cat`; ids from `blog_lists` |
 | `prodcats` | Product category tiles with images | `<item>.pic` (media), `<item>.name` | `cfg.from`: `top` / `sub` / `pick`; items are `{ id, ref: <category id>, pick? }` |
 | `category` | Category list / tree | `title` | Items `{ id, ref }` (`[]` = all). `cfg.of: "blog"` = blog categories |
@@ -101,16 +111,17 @@ file and `guide` disagree, `guide` wins.
 Shop data (product names, prices, stock, category names and counts, deal times, article titles)
 is read live on every page view. **Never copy it into words** or hard-code it.
 
-Not available yet (shown as "coming soon" in the editor; there is no `kind` to add): map, form,
-storefront search, AI Search, storefront coupons, Progress Bar Discount, DBD Account.
+Not available yet (shown as "coming soon" in the editor; there is no `kind` to add): AI Search,
+Progress Bar Discount.
 
 ### Where kinds are refused
 
 | Place | Refused |
 |---|---|
-| Slot of an Ai section | `product`, `flashsale`, `blog`, `slide`, `countdown`, `marquee`, `compare`, AI Elements, placed components |
-| Footer and blog sidebar | `product`, `flashsale` (anything listing products). `blog`, `category`, `prodcats` are allowed |
-| Per page | limited number of distinct product queries, deals and blog sets (numbers in `guide`); exceeding = nothing saved |
+| Slot of an Ai section | `product`, `flashsale`, `coupons`, `blog`, `slide`, `countdown`, `marquee`, `compare`, AI Elements, placed components |
+| Footer and blog sidebar | `product`, `flashsale`, `coupons` (anything listing products or deals). `blog`, `category`, `prodcats`, `search` are allowed |
+| Blog post body (`post_apply`) | `map`, `html`; product-type Elements are capped per post (number in `guide({ topic: "posts" })`) |
+| Per page | ≤ 32 distinct product queries, ≤ 4 deals (`flashsale`), ≤ 4 Blog Highlight sets; exceeding = nothing saved |
 
 ### Slots of an Ai section
 
@@ -118,7 +129,7 @@ An Ai section's top-level nodes are only **slots**: groups carrying `slot: "<nam
 a slot declared in the section's source. Create one with `node.add { kind: "group", slot }`.
 A slot still declared in the source cannot be removed, moved or duplicated. Inside a slot use
 ordinary Elements (minus the refused kinds above). Use slots when the shop wants to edit texts /
-images / buttons on screen themselves. Details: `element_guide`.
+images / buttons on screen themselves. Details: `element_guide({ topic: "slots" })`.
 
 ## 6. Text
 
@@ -166,7 +177,7 @@ images / buttons on screen themselves. Details: `element_guide`.
 - Only when the shop itself supplies an image link: `cfg.source: "link"` + `cfg.url` (https
   only). Otherwise always the library.
 - The image Element is always lazy-loaded. For the first image on screen (hero) build an Ai
-  section instead — see `element_guide`.
+  section instead — see `element_guide({ topic: "speed" })`.
 - An image with no usable file is not drawn on the storefront.
 - Switch image ↔ video in place with `node.kind` (keeps id, name, visibility, box, ratio / fit;
   drops the other settings and words).
@@ -178,6 +189,9 @@ images / buttons on screen themselves. Details: `element_guide`.
 - A box key the kind does not accept (e.g. height on `button`, look on `facebook` or `table`),
   or `mar` on a Section / `vmar` on an Element.
 - Numbers out of range, wrong types, unknown fields or op names — the whole batch is refused.
+  A refused setting is reported as `<key> ไม่ถูกต้อง — accepts: … (options_read element:<kind>)`:
+  read the accepted values there instead of guessing again.
+- Setting `cfg.emails` of a `form`; anything but `tcell` directly under `table`.
 - `countdown.at` in seconds or as a date string.
 - Unknown icon names; language codes not in `langs`.
 - A fifth level of nested groups; more than 400 Elements in a Section; nested links.

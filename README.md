@@ -67,5 +67,6 @@ skills/ketshopweb/
 ├── elements.md         # Element ทุกชนิด คำ รูป ลิงก์
 ├── ai-section.md       # Ai section ที่เขียนเป็น TSX
 ├── agent-files.md      # ทำงานกับเว็บเป็น folder ของไฟล์
+├── scripts/ket-files.mjs  # คำสั่งสั้น pull / push / since ของ Agent Files (Node 18+)
 └── site.md             # คลังรูป ภาษา เมนู สไตล์ การแสดงสินค้า บทความ ดูตัวอย่าง เผยแพร่
 ```

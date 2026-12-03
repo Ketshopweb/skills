@@ -2,14 +2,14 @@
 
 An **Ai section** is a Section of type `ai` whose content is a single TSX source (`Element.tsx` in Agent Files). The server checks it, compiles it and attaches the result to the page **draft**. The same mechanism also exists as an **Element AI**: one node of kind `ai` inside a `custom` Section (same source rules, addressed with `nodeId` instead of `sectionId`).
 
-This file is the map. **The full rule text, every limit and the verified examples come from `element_guide`** (no arguments) — call it once before your first `element_check` / `element_write`. It is long; the "Source rules" part is in English.
+This file is the map. **The full rule text, every limit and the verified examples come from `element_guide`.** Call it with no arguments once (the steps + a table of contents), then read the rule topics before your first `element_check` / `element_write`: `element_guide({ topic: ["rules:fast", "rules:products", "rules:settings"] })` (up to 5 ids per call; one answer holds at most 24,000 characters and names what did not fit). Other topics: `rules:design`, `rules:worker`, `rules:slots`, `rules:scene3d`, `rules:media`, `rules:speed`, `rules:links`, `rules:problems`, `examples`, `motion`, `slots`, `media`, `speed`, `links`, `global-css`. `element_guide({ search: "Setting.link" })` returns only the passages that match. It never returns everything at once. The `rules:*` topics are in English.
 
 ## When to use it
 
 | Need | Use |
 |---|---|
-| Text, picture, button, video, FAQ, tabs, slide, table, product highlight … that the Element catalog already has | System Elements in a `custom` Section (`page_apply` ops — see `guide`). The shop owner can edit every part on the canvas. |
-| A layout the catalog cannot express: hero, custom grid, cards built from live products, a search box, animation, 3D | Ai section |
+| Text, picture, button, video, FAQ, tabs, slide, table, form, map, search box, marquee, product highlight, coupons … that the Element catalog already has | System Elements in a `custom` Section (`page_apply` ops — see `guide`). The shop owner can edit every part on the canvas. |
+| A layout the catalog cannot express: hero, custom grid, cards built from live products, product search with your own result layout, animation, 3D | Ai section |
 | The first picture on the page (hero) | Ai section with a real `<img>` — the system Image Element is always lazy-loaded |
 | A custom layout, but the shop must still edit the text / picture / button on the canvas | Ai section + **slots** (below) |
 
@@ -34,7 +34,7 @@ Edit an existing one: `element_read({ pageId, sectionId | nodeId })` → `source
 - One file, **≤ 32 KB**. Exactly one `export default function <Capitalized>()`; the function name is the build name.
 - The outermost tag is one `<section>` or `<div>`. The outer box (background, padding, content width, per-screen values) belongs to the Section and is set outside the source. Design the inside to stretch: mobile first, then `md:` (≥ 768px) and `lg:` (≥ 1024px).
 - Imports: `import { useState } from 'react'` and `import { Data, Setting, defineElement, KetCode } from '@ket/code'` (only the names you use). Nothing else — no other package, no `window` / `document` / `fetch` / storage.
-- Plain HTML tags from an allowlist (the list is in `element_guide`). No `script`, `iframe`, `style`, `link`; no `style` attribute, `ref`, `{...spread}`, `dangerouslySetInnerHTML`, `srcSet`.
+- Plain HTML tags from an allowlist (the list is in `element_guide({ topic: "rules:fast" })`). No `script`, `iframe`, `style`, `link`; no `style` attribute, `ref`, `{...spread}`, `dangerouslySetInnerHTML`, `srcSet`.
 - `className` is a **plain literal string** of standard Tailwind CSS v4 classes. No template strings, expressions or `clsx`. An unknown class is a problem. No `url(...)`, no arbitrary properties / variants (`[mask:…]`, `[&_p]:…`).
 - `href` is a literal `#anchor` or a path inside the shop — but see "Links" below.
 
@@ -57,7 +57,7 @@ A fixed brand colour / radius / font (`bg-[#B12629]`, `text-red-600`, `bg-white`
 - `Setting.richText` — placed only with `<KetCode.RichText html={detail} />`; `i18n` allowed.
 - `Setting.products` — a product query the shop can change (below) · `Setting.model3d` — a `.glb` file for `<KetCode.Scene3D>`.
 
-Limits: `name` ≤ 120 chars · ≤ 24 settings · ≤ 4 data keys · names `^[a-z][A-Za-z0-9]{0,31}$`. Not available: a colour setting, a single-product or category picker — do not declare them. A wrong option or value is a problem (rule `meta`), never silently clamped. Props are plain names only (no defaults, renames or `...rest`).
+Limits: `name` ≤ 120 chars · ≤ 24 settings · ≤ 4 data keys · names `^[a-z][A-Za-z0-9]{0,31}$`. The only data source is `Data.products` (and `Data.useProducts` on the worker path). Not available: a colour setting, a single-product, category or blog-category picker — do not declare them. A wrong option or value is a problem (rule `meta`), never silently clamped. Props are plain names only (no defaults, renames or `...rest`).
 
 ### Product data
 
@@ -67,7 +67,7 @@ Limits: `name` ≤ 120 chars · ≤ 24 settings · ≤ 4 data keys · names `^[a
 - Every list item needs `key={p.id}`. Inside a list `.map`, `.length`, `.slice`, `&&`, ternary and index access work; `.filter`, `.sort` and helper components do not — ask for what you need with `sort` / `limit`.
 - A page may hold **≤ 32 distinct product queries**; over that, the save is rejected with the count. Reuse identical queries.
 - The footer and the blog sidebar take no product data at all.
-- The rules describe product data only. For category lists use the system `prodcats` / `category` Elements.
+- The rules describe product data only. For category lists, blog posts, coupons or a deal use the system `prodcats` / `category` / `blog` / `coupons` / `flashsale` Elements.
 
 ### Links to the shop's own pages
 
@@ -86,7 +86,7 @@ Do not hard-code system-page paths (`/products`, `/cart`, `/member/login`, `/`):
 - **Write for the fast path whenever you can.** If you get `tier: "worker"` without meaning to, the first line of `workerWarnings` says which fast-path rule was missed — fix it and check again.
 - Fast-path handlers are inline, take **no event** (`onClick={() => setOpen(!open)}`), and may only call a `useState` setter or a function declared in the file. With `useState`, do not `.map` a constant list — write the items out.
 - Worker path: import **every** hook from `@ket/code` (not `react`). No real DOM, no network, a `ref` cannot measure or focus. `className` must still be a literal — switch whole elements or use `hidden={…}` instead of computing class names. Attributes outside the allowed list are dropped silently.
-- Animation is `<KetCode.Motion>` / `<KetCode.AnimatePresence>` only (recipes in `element_guide`). If the worker path is unavailable on the server, a fast-path miss stays a problem.
+- Animation is `<KetCode.Motion>` / `<KetCode.AnimatePresence>` only (recipes in `element_guide({ topic: "motion" })`). If the worker path is unavailable on the server, a fast-path miss stays a problem.
 
 ## Slots — system Elements inside your layout
 
@@ -97,13 +97,13 @@ Do not hard-code system-page paths (`/products`, `/cart`, `/member/login`, `/`):
 - **Nothing syncs by itself — do both sides together:** (1) `element_write` the source; (2) create one top-level group with the same `slot` name and seed it: `{"op":"node.add","sectionId":"promo","kind":"group","slot":"title","id":"title-slot"}`, then `{"op":"node.add","sectionId":"promo","parentId":"title-slot","kind":"text","id":"title-text"}`, then `{"op":"words.set","sectionId":"promo","patch":{"title-text.text":"…"}}`. Every top-level node of an Ai section must be a slot.
 - `slotWarnings` (not blocking) report a name with no group (empty place on the page) or a group whose name left the source (not drawn; removable with `node.remove`).
 - While its name is in the source a slot group cannot be removed, moved or duplicated. Move it by changing the source.
-- **Not allowed inside a slot:** a shared component (`use`), an Element AI (`ai`), another slot, and the Elements `product`, `blog`, `flashsale`, `slide`, `countdown`, `marquee`, `compare`.
+- **Not allowed inside a slot:** a shared component (`use`), an Element AI (`ai`), another slot, and the Elements `product`, `blog`, `flashsale`, `coupons`, `slide`, `countdown`, `marquee`, `compare`.
 - Slots exist only in an Ai section — not in a `custom` Section and not in an Element AI (there the place stays empty, with a warning).
 - On the worker path a slot is a placeholder owned by the page: your code cannot read, change or listen to what is inside.
 
 ## Images
 
-- A picture you bring yourself must be in the media library first (`media_upload_link`, or ask the shop to upload). Reference it as `media:<id>` — a typed URL or guessed path is dropped on the page. Product pictures and `Setting.image` values are used exactly as given.
+- A picture you bring yourself must be in the media library first: `media_upload_link({ url })` for a picture on the web (https; the server downloads it), `media_upload_link()` without `url` for a one-time upload link for a local file, or ask the shop to upload. Reference it as `media:<id>` — a typed URL or guessed path is dropped on the page. Product pictures and `Setting.image` values are used exactly as given.
 - **Sizes.** Library images are stored as webp. Ask a smaller copy with `?s=<size>`: `WxH`, `W` or `xH` (1–4096). The image is scaled down to fit, never cropped or enlarged — crop with CSS (`object-cover`, `aspect-[…]`). Guide: thumbnail 200 · card 400 · half width 800 · hero 1600. A file holds at most 16 sizes, so reuse 200 / 400 / 800 / 1600. A size that does not exist yet falls back to the next larger one or the full image, never a 404.
 - Preferred way: `media_size({ id, size })` → `ref: "media:<id>?s=<size>"`, then `element_settings` on the `Setting.image`. The prop is still the whole `src`, so the Element **stays on the fast path**. Writing `` src={`${cover}?s=800x600`} `` in the source also works but moves the Element to the worker path. Never add `?s=` to a product picture.
 - **Hero (first picture on screen):** a real `<img>`, never a CSS background. `loading="eager"`, `decoding="async"`, `fetchPriority="high"`; at most one such picture per page. `fetchPriority` is dropped silently on the worker path, so the hero must stay on the fast path.
@@ -178,4 +178,4 @@ export default function Promo() {
 }
 ```
 
-`element_guide` has more: live product grid, every setting kind, search while typing, motion, slots, 3D.
+`element_guide({ topic: "examples" })` has the seven working sources (static, `useState`, live product grid, every setting kind, search while typing, two motion examples); the topics `slots`, `media`, `speed`, `links` and `scene3d` carry their own.
