@@ -45,7 +45,7 @@ Design guidance decides **what and why**; the server guides, the tool list and t
 - **Never say the site is live** unless a publish call returned success. After `page_apply` or `element_write` the change is a draft.
 - **A missing tool means a missing permission**, not a bug. Tell the user which permission is needed and that they must reconnect and tick it on the consent page. Do not look for a workaround.
 - **Use the shop's design tokens** (shop colours, fonts, radii from `design_read`) instead of fixed values, so the site follows the shop's style when the owner changes it.
-- **Pictures come from the shop's media library** and are referenced as `media:<id>`, never by a pasted URL. An image you bring yourself goes into the library first: `media_upload_link` with `url` (the server downloads an https web file) or without it (a one-time upload link for a local file).
+- **Pictures come from the shop's media library** and are referenced as `media:<id>`, never by a pasted URL. An image you bring yourself goes into the library first: `media_upload_link` with `url` (the server downloads an https web file) or without it (a one-time upload link for a local file). A file passed by `url` must be a signed / public link that opens without a key (see [site.md](site.md)).
 - **Every language the shop shows needs its words.** When you add or change text, check `lang_read` and fill or flag the other languages.
 - **Respect the screens.** A value set on desktop flows to tablet and mobile unless overridden; check the mobile result of any layout you build.
 - **Do not hard-code storefront URLs** of product, category or blog pages — they differ per shop and language. Link by reference as the guide describes.
