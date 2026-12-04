@@ -2,18 +2,20 @@
 
 An **Ai section** is a Section of type `ai` whose content is a single TSX source (`Element.tsx` in Agent Files). The server checks it, compiles it and attaches the result to the page **draft**. The same mechanism also exists as an **Element AI**: one node of kind `ai` inside a `custom` Section (same source rules, addressed with `nodeId` instead of `sectionId`).
 
-This file is the map. **The full rule text, every limit and the verified examples come from `element_guide`.** Call it with no arguments once (the steps + a table of contents), then read the rule topics before your first `element_check` / `element_write`: `element_guide({ topic: ["rules:fast", "rules:products", "rules:settings"] })` (up to 5 ids per call; one answer holds at most 24,000 characters and names what did not fit). Other topics: `rules:design`, `rules:worker`, `rules:slots`, `rules:scene3d`, `rules:media`, `rules:speed`, `rules:links`, `rules:problems`, `examples`, `motion`, `slots`, `media`, `speed`, `links`, `global-css`. `element_guide({ search: "Setting.link" })` returns only the passages that match. It never returns everything at once. The `rules:*` topics are in English.
+This file is the map. **The full rule text, every limit and the verified examples come from `element_guide`.** Call it with no arguments once (the steps + a table of contents), then read the rule topics before your first `element_check` / `element_write`: `element_guide({ topic: ["rules:fast", "rules:products", "rules:settings"] })` (up to 5 ids per call; one answer holds at most 24,000 characters and names what did not fit). Other topics: `rules:data`, `rules:design`, `rules:worker`, `rules:slots`, `rules:scene3d`, `rules:media`, `rules:speed`, `rules:links`, `rules:problems`, `examples`, `motion`, `products`, `settings`, `slots`, `scene3d`, `media`, `speed`, `links`, `global-css`, `hardcoded-style`, `paths`, `problems`. `element_guide({ search: "Setting.link" })` returns only the passages that match. It never returns everything at once. The `rules:*` topics are in English.
 
 ## When to use it
 
 | Need | Use |
 |---|---|
 | Text, picture, button, video, FAQ, tabs, slide, table, form, map, search box, marquee, product highlight, coupons … that the Element catalog already has | System Elements in a `custom` Section (`page_apply` ops — see `guide`). The shop owner can edit every part on the canvas. |
-| A layout the catalog cannot express: hero, custom grid, cards built from live products, product search with your own result layout, animation, 3D | Ai section |
+| A layout the catalog cannot express: hero, banner, featured products, custom grid, cards built from live shop data (products, categories, brands, tags, blog posts, the shop's menu), product search with your own result layout, motion, 3D | Ai section |
 | The first picture on the page (hero) | Ai section with a real `<img>` — the system Image Element is always lazy-loaded |
 | A custom layout, but the shop must still edit the text / picture / button on the canvas | Ai section + **slots** (below) |
 
-Prefer system Elements when they can do the job. Never rebuild in TSX something the catalog already offers.
+**Slots first.** In an Ai section every heading, paragraph, button and content picture goes in as `<KetCode.Slot name="…" />` plus its slot group with a system Element, so the shop can reword, restyle and translate it on the page. Do not type the main copy into the TSX. See "Slots" below.
+
+Prefer system Elements for plain content they can already do; never rebuild those in TSX. For the parts of a page that should feel designed — hero, banner, featured products, calls to action — an Ai section with motion is the right tool, not a last resort.
 
 ## Workflow
 
@@ -21,9 +23,10 @@ Prefer system Elements when they can do the job. Never rebuild in TSX something 
 2. **Read the style.** `design_read` → the table of shop classes and their current values. Optional: `styles_read` for shared classes.
 3. **Iterate without saving.** `element_check({ source })` → `{ ok: true, tier, … }` or `problems [{ rule, message, line, col }]`. Needs no page. Repeat until it passes.
 4. **Save.** `element_write({ pageId, sectionId | nodeId, source })` → checks, compiles, stores, and points the **current draft** at the new build. Returns `seq`, `pendingChanges`, `previewUrl`, and — when the source has a `meta` — `meta` + `settings`. If the source fails, you get `problems` and the draft is untouched. The same source again = `unchanged: true`.
-5. **Set values.** `element_settings({ pageId, sectionId | nodeId, key, value, lang? })` changes one setting declared in `meta` without a new build (`value: null` = back to the default).
-6. **Look.** Open `previewUrl` (or call `page_preview`). It shows the whole site as draft on the real storefront.
-7. **Publishing is separate** — a person presses "update website", or you use the publish tools with their 2-step confirm (see `site.md`). Never say the site is live after `element_write`.
+5. **Fill the slots.** In the same turn, `page_apply`: one slot group per `<KetCode.Slot>` name, a system Element inside it, and the words. Check `slotWarnings` of both answers until none is left.
+6. **Set values.** `element_settings({ pageId, sectionId | nodeId, key, value, lang? })` changes one setting declared in `meta` without a new build (`value: null` = back to the default).
+7. **Look.** Open `previewUrl` (or call `page_preview`). It shows the whole site as draft on the real storefront.
+8. **Publishing is separate** — a person presses "update website", or you use the publish tools with their 2-step confirm (see `site.md`). Never say the site is live after `element_write`.
 
 Edit an existing one: `element_read({ pageId, sectionId | nodeId })` → `source`, `name`, `tier`, `hash`, plus `meta` and the settings in effect (`value`, `isDefault`, per-language values). `hasBuild: false` = still empty. Clear the content: `page_apply` `{"op":"ai.build","id":"promo","build":null}` (you cannot set a build directly — only `element_write` does).
 
@@ -56,18 +59,40 @@ A fixed brand colour / radius / font (`bg-[#B12629]`, `text-red-600`, `bg-white`
 - `Setting.link` — the prop is the **whole** `href` of an `<a>`.
 - `Setting.richText` — placed only with `<KetCode.RichText html={detail} />`; `i18n` allowed.
 - `Setting.products` — a product query the shop can change (below) · `Setting.model3d` — a `.glb` file for `<KetCode.Scene3D>`.
+- `Setting.product` (one product), `Setting.category` (a product category), `Setting.blogCategory` (a blog category) — pickers that **only feed `data`** (below). They are not props.
 
-Limits: `name` ≤ 120 chars · ≤ 24 settings · ≤ 4 data keys · names `^[a-z][A-Za-z0-9]{0,31}$`. The only data source is `Data.products` (and `Data.useProducts` on the worker path). Not available: a colour setting, a single-product, category or blog-category picker — do not declare them. A wrong option or value is a problem (rule `meta`), never silently clamped. Props are plain names only (no defaults, renames or `...rest`).
+Limits: `name` ≤ 120 chars · ≤ 24 settings · ≤ 4 data keys · names `^[a-z][A-Za-z0-9]{0,31}$`. Not available: a colour setting — do not declare one. A wrong option or value is a problem (rule `meta`), never silently clamped. Props are plain names only (no defaults, renames or `...rest`).
 
 ### Product data
 
-- **Never hardcode shop data** (names, prices, discounts, images, product links, SKUs, stock) — not even copied from `products_query`. Declare it in `meta` and receive `items` as a prop (one product = `limit: 1`): `settings: { source: Setting.products({ label: '…', default: { from: 'latest', sort: 'auto', limit: 8 } }) }, data: (s) => ({ items: Data.products(s.source) })`
+- **Never hardcode shop data** (names, prices, discounts, images, product links, SKUs, stock) — not even copied from `products_query`. Declare it in `meta` and receive `items` as a prop: `settings: { source: Setting.products({ label: '…', default: { from: 'latest', sort: 'auto', limit: 8 } }) }, data: (s) => ({ items: Data.products(s.source) })`
 - Query: `from` = `latest | cat | tag | brand | ids | random | promo` · `sort` = `auto az za low high best rec shop` · `limit` 1–100. Find ids with `catalog_lists` / `products_pool`, test the query with `products_query` (same result as the storefront), then put it in the `default`. Change it later with `element_settings`.
 - Each item is a product card (`id name url image priceText inStock …` — the exact shape `products_query` returns). **Pass values through, never build them**: `<a href={p.url}>`, `<img src={p.image} alt={p.name} />`.
 - Every list item needs `key={p.id}`. Inside a list `.map`, `.length`, `.slice`, `&&`, ternary and index access work; `.filter`, `.sort` and helper components do not — ask for what you need with `sort` / `limit`.
 - A page may hold **≤ 32 distinct product queries**; over that, the save is rejected with the count. Reuse identical queries.
 - The footer and the blog sidebar take no product data at all.
-- The rules describe product data only. For category lists, blog posts, coupons or a deal use the system `prodcats` / `category` / `blog` / `coupons` / `flashsale` Elements.
+- Coupons and deals are not Element data: use the system `coupons` / `flashsale` Elements.
+
+### More shop data
+
+Declared in `data` like products, read fresh on every request in the page's language. Arguments are literals or `s.<setting>` of the matching kind. Full rules and one working example per kind: `element_guide({ topic: "rules:data" })`; what each argument takes: `options_read({ target: "data:<kind>" })`.
+
+| Call | Rows |
+|---|---|
+| `Data.product(id \| s.<Setting.product>)` | **One** product card (same shape as an item of `Data.products`) or `null` — write `{p && …}` |
+| `Data.categories({ parent?, depth?, limit?, counts? })` | Product categories `{ id, name, url, count?, children? }`. `parent` = an id or `s.<Setting.category>`; missing = top level. `depth` 1–3 |
+| `Data.brands({ limit? })` · `Data.tags({ limit? })` | `{ id, name, url }` — `url` is the product list filtered to that brand / tag |
+| `Data.blogPosts({ from: 'latest' \| 'cat' \| 'pick', cat?, ids?, limit? })` | `{ id, title, url, image?, excerpt?, date, dateText, category? }`. `cat` = an id or `s.<Setting.blogCategory>` |
+| `Data.blogCategories({ limit?, counts? })` | `{ id, name, url, count? }` |
+| `Data.menu({ menu?: 'main' \| 'topbar', depth? })` | The menu the shop edits for its header: `{ id, label, url?, newTab?, children? }`. No `url` = a heading (write a `<span>`); `newTab: true` → add `target="_blank" rel="noopener noreferrer"` |
+| `Data.shop()` | One object or `null`: `{ name, logo?, socials: [{ kind, url }], langs: [{ code, name, url, current }], pages: { home, products, blog } }` (each page has `url`) — guard with `shop && …` |
+
+- `limit` is 1–48 for these kinds. Ids come from `catalog_lists`, `products_pool`, `blog_lists`.
+- Pass every `url` and picture through as it is (`href={c.url}`, `src={p.image}`); never build one.
+- An empty or unreadable result is an empty list (or `null` for `Data.product` / `Data.shop`): write the Element so that shows nothing broken.
+- `children` exists only when `depth` > 1; map it with its own `key`. Rows carry no "current page" flag (the page HTML is cached for every visitor).
+- Blog posts share the page budget of the Blog Highlight Element: ≤ 4 distinct post queries per page.
+- Read `Data.menu`; do not write a menu of your own into the source.
 
 ### Links to the shop's own pages
 
@@ -81,18 +106,33 @@ Do not hard-code system-page paths (`/products`, `/cart`, `/member/login`, `/`):
 | When | The source follows every fast-path rule | Tried automatically when the fast path refuses the source |
 | Answer | `{ ok: true, tier }` | `{ ok: true, tier: "worker", workerWarnings, workerNote }` — not blocking |
 | Cost | none | about 15 KB of JavaScript per page; interactive ~0.1–0.3 s after load |
-| Good for | text, links, product lists, simple open/close | form fields and typing, reading the event, `useEffect` / timers, product search while typing (`Data.useProducts`), animation (`<KetCode.Motion>`), 3D (`<KetCode.Scene3D>`) |
+| Good for | text, links, lists of shop data, simple open/close | motion (`<KetCode.Motion>`), form fields and typing, reading the event, `useEffect` / timers, product search while typing (`Data.useProducts`), 3D (`<KetCode.Scene3D>`) |
 
-- **Write for the fast path whenever you can.** If you get `tier: "worker"` without meaning to, the first line of `workerWarnings` says which fast-path rule was missed — fix it and check again.
+- **The server picks the path; you do not have to avoid the worker path.** Motion and interaction need it, and its cost is small. Write a Section that has no motion or interaction so that it passes the fast path. If you get `tier: "worker"` without meaning to, the first line of `workerWarnings` says which fast-path rule was missed.
 - Fast-path handlers are inline, take **no event** (`onClick={() => setOpen(!open)}`), and may only call a `useState` setter or a function declared in the file. With `useState`, do not `.map` a constant list — write the items out.
 - Worker path: import **every** hook from `@ket/code` (not `react`). No real DOM, no network, a `ref` cannot measure or focus. `className` must still be a literal — switch whole elements or use `hidden={…}` instead of computing class names. Attributes outside the allowed list are dropped silently.
-- Animation is `<KetCode.Motion>` / `<KetCode.AnimatePresence>` only (recipes in `element_guide({ topic: "motion" })`). If the worker path is unavailable on the server, a fast-path miss stays a problem.
+- If the worker path is unavailable on the server, a fast-path miss stays a problem.
+
+## Motion
+
+Use motion freely. A storefront Section should feel designed: give heroes, banners, featured products and calls to action real movement, and combine several kinds in one Section (a staggered entrance + scroll-linked depth on the picture + hover response on the cards). Do not settle for one fade, and do not drop motion to stay on the fast path. Keep long reading text calm.
+
+- **One way only:** `<KetCode.Motion>` (plus `<KetCode.AnimatePresence>` for exits and `KetCode.useAnimate()` for sequences started from an event). No CSS `animation` / `transition` classes, no timers, no `style`.
+- A Motion draws one tag: `as` (default `div`) + a literal `className` + children. Everything else is declarative data: `initial`, `animate`, `whileInView`, `whileHover`, `whileTap`, `whileDrag`, `exit`, `variants` (a child inherits the variant name, so one parent drives a staggered list), `transition`, `viewport`, `drag`, `scroll` (values tied to scrolling), `layout` / `layoutId`.
+- The only function props are the callbacks (`onTap`, `onHoverStart`, `onAnimationComplete`, `onViewportEnter`, `onDragEnd` …). `onClick`, `onUpdate`, `ref`, `style`, `id` and spreads on a Motion are a problem (rule `motion`) whose message names the replacement.
+- Do not put a transform class (`translate-*`, `scale-*`, `rotate-*`) on the Motion element itself — wrap it. Values are fixed literals, never built from shop data.
+- Guide timings: 0.4–0.8 s for an entrance, 0.15–0.25 s for hover / press. One focal point per Section; the rest is supporting rhythm.
+- The page handles the rest: the start state is in the first HTML (no flash), content shows by itself if JavaScript never arrives, "reduce motion" gets the end state without movement, endless loops pause off screen.
+- `element_guide({ topic: "motion" })` has 13 recipes that build as written, the smoothness rules, the list of accepted props and a "from motion/react" table. Start from the nearest recipe. Units, ranges and the full prop grammar are in `rules:worker`.
 
 ## Slots — system Elements inside your layout
 
 `<KetCode.Slot name="title" />` marks a place that the shop fills and edits **on the canvas** like any Element (style tab, typing, languages, per screen). You own the place; the shop owns what is inside.
 
-- **Slot or Setting?** Slot = text / picture / button the shop wants to edit on the page. `Setting.*` = a value your own markup uses. Never both for the same thing.
+- **This is the default, not an extra.** Every heading, paragraph, button and content picture the shop will want to reword, restyle or translate is a slot. A Section whose headline is hard-coded forces the shop to come back to you for every wording change. Literal text in the TSX is for small fixed labels only.
+- **Slot or Setting?** Slot = text / picture / button the shop wants to edit on the page. `Setting.*` = a value your own markup uses (a number, a switch, a choice, a product query, a link). Never both for the same thing.
+- **The hero picture is the exception among pictures:** the first picture on screen stays an `<img>` fed by a `Setting.image` (see "Images"), because a system Image Element in a slot is always lazy-loaded. Its headline, text and button are still slots.
+- A slot takes no classes or other attributes: layout and motion belong to your own markup around it. Run `element_check` on the combination before saving.
 - Source form: exactly self-closing, `name` a plain string, no child, no other attribute. Name `^[a-z][a-z0-9-]{0,31}$`, each name once, ≤ 12 per Section. It renders a `<div>` — put layout classes on the **parent**.
 - **Nothing syncs by itself — do both sides together:** (1) `element_write` the source; (2) create one top-level group with the same `slot` name and seed it: `{"op":"node.add","sectionId":"promo","kind":"group","slot":"title","id":"title-slot"}`, then `{"op":"node.add","sectionId":"promo","parentId":"title-slot","kind":"text","id":"title-text"}`, then `{"op":"words.set","sectionId":"promo","patch":{"title-text.text":"…"}}`. Every top-level node of an Ai section must be a slot.
 - `slotWarnings` (not blocking) report a name with no group (empty place on the page) or a group whose name left the source (not drawn; removable with `node.remove`).
@@ -178,4 +218,4 @@ export default function Promo() {
 }
 ```
 
-`element_guide({ topic: "examples" })` has the seven working sources (static, `useState`, live product grid, every setting kind, search while typing, two motion examples); the topics `slots`, `media`, `speed`, `links` and `scene3d` carry their own.
+`element_guide({ topic: "examples" })` has the seven working sources (static, `useState`, live product grid, every setting kind, search while typing, two motion examples); the topics `rules:data`, `motion`, `slots`, `media`, `speed`, `links` and `scene3d` carry their own.

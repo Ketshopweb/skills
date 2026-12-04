@@ -1,0 +1,27 @@
+{
+  "project_id": "",
+  "revision": "",
+  "scope": "new_site",
+  "selected_concept": null,
+  "tokens": {},
+  "pages": [
+    {
+      "id": "home",
+      "type": "",
+      "goal": "",
+      "section_ids": [],
+      "rationale": "",
+      "header_id": "",
+      "footer_id": ""
+    }
+  ],
+  "sections": [],
+  "media": {
+    "mode": "undecided",
+    "generation_approved": false,
+    "execution_mode": "prompt_only",
+    "assets": []
+  },
+  "assumptions": [],
+  "blockers": []
+}

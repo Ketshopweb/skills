@@ -3,8 +3,8 @@
 Read this before calling any page tool. It is the map; exact field shapes, ranges and examples
 come from the server: call the `guide` tool with no arguments once per session (core rules +
 table of contents, in Thai), then ask for the topics you need — `guide({ topic: "ops" })`,
-`"box"`, `"doc"`, `"zones"`, `"section-types"`, `"links"`, `"examples"` — or
-`guide({ search: "<op or key name>" })`. For the values one key accepts use
+`"box"`, `"doc"`, `"zones"`, `"section-types"`, `"links"`, `"examples"`, `"tool:<name>"` (the
+full text of one tool) — or `guide({ search: "<op or key name>" })`. For the values one key accepts use
 `options_read({ target: "box" | "box:<kind>" | "ops:<op>" | … })`. `page_read` also returns an
 op summary in `ops`. If this file and `guide` disagree, `guide` wins.
 
@@ -26,7 +26,7 @@ string for system pages and site-wide parts).
 | Entry | How to recognise it | What you can do |
 |---|---|---|
 | Custom page | numeric `id`, `group` `menu` / `off-menu` | read, apply, preview, create, copy; settings / delete with `site:publish` |
-| System page | `group: "system"`, key id such as `home`, `cart` | read / apply / preview unless `locked: true`; cannot be copied; name and URL are fixed for you |
+| System page | `group: "system"`, key id such as `home`, `cart` | read / apply / preview unless `locked: true`; cannot be copied; name and URL are fixed for you. The `maintenance` entry also carries `maintenance { on, openAt }` |
 | Page without a URL | `path: null` + `systemKey` (e.g. `not-found`, shown when a page is not found) | read / apply / preview; no settings, copy or delete |
 | Site-wide part | `kind: "global"`: `footer` (bottom of every page), `blog-sidebar` (beside blog pages when the shop turns it on) | read / apply / preview / publish; not a page: no path, no SEO, cannot be created, renamed or deleted |
 
@@ -74,7 +74,8 @@ Sections render top to bottom in array order, grouped by zone.
 
 System block restrictions: cannot be removed, moved, hidden, duplicated or renamed; takes no
 Elements and no words. Only its box keys `contain`, `pad`, `fill` change (`section.box`). Its
-texts are system words a person edits in the back office, not Section words.
+texts are system words, not Section words: read them with `words_read`, change them with
+`words_ops` (site-wide draft).
 The editor's Section presets "products" and "Catalog Section" are not available yet.
 
 ## 5. Zones
@@ -154,17 +155,23 @@ page; for `blog-sidebar` the blog list.
 ## 9. Publishing (only with `site:publish`)
 
 `page_publish({ pageId })` (also `"footer"`, `"blog-sidebar"`) publishes only that page.
-`site_publish()` publishes the whole site-wide draft: menus, header, site style, buttons,
-languages, product display, blog look, SEO defaults — plus parts you cannot read when a person
-changed them (its first answer lists those under `notVisibleToYou`; tell the person).
+`site_publish()` publishes the whole site-wide draft: menus, header, social links, site style,
+buttons, languages, product display, blog look, system words, cookie banner, popups, coupon
+look, SEO defaults. Its first answer lists every changed part with the tool that reads it
+(`parts[].readWith`) — a person may have changed some; read and name them all. Anything under
+`notVisibleToYou` must be named to the person too.
 `styles_publish()` (Global CSS), `component_publish({ key })`.
 There is no single "publish everything" call for you. Details: site.md.
 
-Every publish / settings / delete tool is **two-step**:
+Every publish / settings / delete tool is **two-step with a ticket**:
 
-1. Call without `confirm` → the list of what would change plus `seq` (or `updatedAt`); nothing happens.
-2. Show the list to the person and ask. Only after an explicit yes, call again with
-   `confirm: true` + the same `seq` / `updatedAt`. Edited in between = refused: redo step 1.
+1. Call without `confirm` → the list of what would change plus `seq` (or `updatedAt`) and a
+   single-use `ticket`; nothing happens.
+2. Show the list to the person and ask (read out every `formRecipients` line when present:
+   it means the publish changes who receives a form's submissions). Only after an explicit
+   yes, call again with the same arguments + `confirm: true` + the same `seq` / `updatedAt` +
+   the `ticket`. Edited in between, different arguments, or a ticket older than 10 minutes =
+   refused and the ticket is spent: redo step 1 and ask again.
 
 Never send `confirm: true` without the person's answer; "fix this page" is not permission to
 publish. `nothingToPublish: true` = draft equals live.
@@ -207,7 +214,11 @@ publish. `nothingToPublish: true` = draft equals live.
 | | `ai.settings` | Set one setting of an Ai section / AI Element (prefer the `element_settings` tool) |
 
 Site-level ops are **not** `page_apply` ops; they belong to their own tools: `menu.*` /
-`header.*` (`menu_ops`), `lang.*` (`lang_ops`), `tokens.set` / `shape.set` / `type.set` /
-`brand.set` / `buttons.*` / `btnkind.*` / `themes.put` (`design_ops`), `seo.set` (`seo_ops`),
-`card.*` / `word.set` (`card_ops`), `plist.set` (`list_ops`), `pdetail.set` (`detail_ops`). Shared component
-definitions are edited as files (`files_pull` → edit → `files_push`), not with `page_apply`.
+`header.*` / `social.put` (`menu_ops`), `lang.*` (`lang_ops`), `tokens.set` / `shape.set` /
+`type.set` / `brand.set` / `buttons.*` / `btnkind.*` / `themes.put` (`design_ops`), `seo.set`
+(`seo_ops`), `card.*` (`card_ops`), `word.set` (`words_ops`; also `card_ops` and `cookie_ops`
+for their own words), `plist.set` (`list_ops`), `pdetail.set` (`detail_ops`), `blog.set` /
+`postcard.set` (`blog_ops`), `cookie.*` (`cookie_ops`), `popup.*` / `popups.put` (`popup_ops`),
+`couponLook.put` (`coupon_look_ops`). Shared component definitions are edited as files
+(`files_pull` → edit → `files_push`), not with `page_apply`. To copy or move a Section to
+another page use `section_send`.

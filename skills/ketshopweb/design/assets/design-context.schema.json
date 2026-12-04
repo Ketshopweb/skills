@@ -1,0 +1,564 @@
+{
+  "type": "object",
+  "required": [
+    "version",
+    "scope",
+    "state",
+    "business",
+    "marketing",
+    "media",
+    "concepts",
+    "approval",
+    "capabilities",
+    "sections",
+    "qa",
+    "pages"
+  ],
+  "properties": {
+    "version": {
+      "const": "2.0"
+    },
+    "scope": {
+      "enum": [
+        "new_site",
+        "full_redesign",
+        "minor_edit",
+        "plan_only",
+        "image_prompt",
+        "audit"
+      ]
+    },
+    "state": {
+      "enum": [
+        "received",
+        "discovery_pending",
+        "concepts_pending",
+        "approved",
+        "draft",
+        "validated",
+        "publish_approved",
+        "published"
+      ]
+    },
+    "business": {
+      "type": "object",
+      "required": [
+        "type",
+        "audience",
+        "facts",
+        "assumptions"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "claim",
+              "source"
+            ],
+            "properties": {
+              "claim": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "marketing": {
+      "type": "object",
+      "required": [
+        "goal",
+        "positioning",
+        "primary_cta"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "positioning": {
+          "type": "string"
+        },
+        "primary_cta": {
+          "type": "string"
+        },
+        "secondary_cta": {
+          "type": "string"
+        },
+        "traffic_intent": {
+          "type": "string"
+        },
+        "kpi": {
+          "type": "string"
+        },
+        "objections": {
+          "type": "string"
+        },
+        "value_proposition": {
+          "type": "string"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "mode",
+        "generation_approved",
+        "assets",
+        "execution_mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "undecided",
+            "existing_only",
+            "generate_missing",
+            "generate_as_needed"
+          ]
+        },
+        "generation_approved": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "section",
+              "source_mode",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "provenance": {
+                "type": "string"
+              },
+              "ratio": {
+                "type": "string"
+              },
+              "crop": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              },
+              "source_mode": {
+                "enum": [
+                  "existing",
+                  "provided",
+                  "licensed",
+                  "generated",
+                  "placeholder",
+                  "planned_generation",
+                  "no_image"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "planned",
+                  "approved",
+                  "generated",
+                  "uploaded",
+                  "verified",
+                  "blocked",
+                  "prompt_ready",
+                  "not_required",
+                  "reuse_selected"
+                ]
+              },
+              "page_id": {
+                "type": "string"
+              },
+              "slot_id": {
+                "type": "string"
+              },
+              "marketing_objective": {
+                "type": "string"
+              },
+              "audience": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "image_type": {
+                "type": "string"
+              },
+              "subject_mix": {
+                "type": "string"
+              },
+              "decision_reason": {
+                "type": "string"
+              },
+              "art_direction_id": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "environment": {
+                "type": "string"
+              },
+              "composition": {
+                "type": "string"
+              },
+              "lighting": {
+                "type": "string"
+              },
+              "palette": {
+                "type": "string"
+              },
+              "focal_placement": {
+                "type": "string"
+              },
+              "text_safe_area": {
+                "type": "string"
+              },
+              "mobile_crop": {
+                "type": "string"
+              },
+              "exclusions": {
+                "type": "string"
+              },
+              "alt_intent": {
+                "type": "string"
+              },
+              "reference_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "required_files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "assumptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "execution_mode": {
+          "const": "prompt_only"
+        }
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "rationale"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "tradeoffs": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "string"
+          },
+          "media_plan": {
+            "type": "string"
+          }
+        }
+      },
+      "maxItems": 2
+    },
+    "approval": {
+      "type": "object",
+      "required": [
+        "design_approved",
+        "publish_approved"
+      ],
+      "properties": {
+        "design_approved": {
+          "type": "boolean"
+        },
+        "publish_approved": {
+          "type": "boolean"
+        },
+        "selected_concept": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "logical",
+          "status"
+        ],
+        "properties": {
+          "logical": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "supported",
+              "unsupported",
+              "unverified"
+            ]
+          }
+        }
+      }
+    },
+    "tokens": {
+      "type": "object"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "purpose",
+          "pattern"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          },
+          "mobile": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "header",
+              "body",
+              "footer"
+            ]
+          },
+          "copy": {
+            "type": "object"
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "page_id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "funnel_role": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "data_requirements": {
+            "type": "string"
+          },
+          "cta_destination": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "qa": {
+      "type": "object",
+      "required": [
+        "critical_blockers",
+        "checks"
+      ],
+      "properties": {
+        "critical_blockers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "status",
+              "evidence"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "NOT_TESTED",
+                  "NA"
+                ]
+              },
+              "critical": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "tenant_id": {
+      "type": "string"
+    },
+    "site_id": {
+      "type": "string"
+    },
+    "locale": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "section_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "section_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "header_id": {
+            "type": "string"
+          },
+          "footer_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Website design context v1"
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "logical": "read_theme",
+    "status": "unverified",
+    "tool": "design_read",
+    "evidence": ""
+  },
+  {
+    "logical": "read_page",
+    "status": "unverified",
+    "tool": "page_read",
+    "evidence": ""
+  },
+  {
+    "logical": "read_navigation",
+    "status": "unverified",
+    "tool": "menu_read",
+    "evidence": ""
+  },
+  {
+    "logical": "read_footer",
+    "status": "unverified",
+    "tool": "page_read (pageId \"footer\")",
+    "evidence": ""
+  },
+  {
+    "logical": "read_media",
+    "status": "unverified",
+    "tool": "media_list",
+    "evidence": ""
+  },
+  {
+    "logical": "get_component_schema",
+    "status": "unverified",
+    "tool": "options_read",
+    "evidence": ""
+  },
+  {
+    "logical": "write_draft",
+    "status": "unverified",
+    "tool": "page_apply",
+    "evidence": ""
+  },
+  {
+    "logical": "reorder_sections",
+    "status": "unverified",
+    "tool": "page_apply (section.move / section.place)",
+    "evidence": ""
+  },
+  {
+    "logical": "preview",
+    "status": "unverified",
+    "tool": "page_preview",
+    "evidence": ""
+  },
+  {
+    "logical": "publish",
+    "status": "unverified",
+    "tool": "page_publish / site_publish / styles_publish / component_publish",
+    "evidence": ""
+  },
+  {
+    "logical": "rollback",
+    "status": "unsupported",
+    "tool": "",
+    "evidence": "No page-level rollback tool; post_restore / post_discard cover blog post drafts only."
+  },
+  {
+    "logical": "upload_asset",
+    "status": "unverified",
+    "tool": "media_upload_link",
+    "evidence": ""
+  },
+  {
+    "logical": "generate_image",
+    "status": "unsupported",
+    "tool": "",
+    "evidence": "Disabled by skill policy; prompt planning only, regardless of runtime availability."
+  }
+]

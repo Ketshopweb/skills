@@ -12,7 +12,7 @@ The folder contains its own manual, `AGENTS.md`, written by the server for this 
 | Translating a page or the site (one `words.<lang>.json` per Section) | Setting one word or one setting |
 | Writing or refactoring several `Element.tsx` sources with an editor / type checker | One Ai section |
 | You want diffs, history and undo (git) | You have no file system and the change is small |
-| Site-wide files together with pages (menu, header, site style, Global CSS, product display, blog look) | Creating a page (`page_create` — files cannot add page folders), the media library (`media_*`), fonts (`font_*`), languages (`lang_ops`), site-wide SEO defaults (`seo_ops`), blog posts (`post_*`) |
+| Site-wide files together with pages (menu, header, social links, site style, Global CSS, product display, blog look, cookie banner, popups, coupon look) | Creating a page (`page_create` — files cannot add page folders), the media library (`media_*`), fonts (`font_*`), languages (`lang_ops`), system words (`words_ops`), site-wide SEO defaults (`seo_ops`), Advanced CSS (`advanced_css_write`), blog posts and categories (`post_*`, `blog_category_*`), and everything that is live at once (maintenance, e-mail templates, member privileges, tracking codes) |
 
 ## Tools
 
@@ -76,12 +76,15 @@ pages/blog-sidebar/         the blog sidebar, drawn beside the blog pages when t
 components/<key>/           shared component: component.json + section.json | node.json + words + sources
 site/global.css             Global CSS: shared classes for the TSX sources
 site/menu.json              menus: main · top bar · parked
-site/header.json            header settings
+site/header.json            header settings + `social` (the shop's social channel list)
 site/design.json            site style: brand · colours · themes · type · shape (no fonts — use `font_*`)
 site/card.json              product card look + blog post card look (`postCard`) + the words on the cards
 site/list.json              product list page settings
 site/detail.json            product detail page settings
 site/blog.json              looks of the blog pages: list layout · paging · order · article page parts · sidebar
+site/cookie.json            the cookie consent banner + its short words per language
+site/popups.json            promotion popups
+site/coupon-look.json       how every coupon card looks
 ```
 
 ## Editing rules
@@ -94,8 +97,8 @@ site/blog.json              looks of the blog pages: list layout · paging · or
 - **Translating.** Write only the keys you translate into `words.<lang>.json`, using only languages listed in `ket.json`. Translate words only — structure, order, pictures and links are shared by every language. Also translate `ai.lang["<lang>"].settings` (for `i18n: true` settings), props of placed components, menu labels (`site/menu.json`) and storefront words (`site/card.json`). Product names are shop data, not yours to translate.
 - **Ai sections.** `Element.tsx` follows the rules in `AGENTS.md` (the same rules `element_guide` returns). `ai.build` in `section.json` is set by the server — read-only. `ai.settings` is yours. A brand-new Element AI node cannot carry `ai.settings` in the push that creates it; add them in the next push.
 - **Global CSS.** In one push `site/global.css` is saved before the TSX sources, so a source may use a class added in the same push.
-- **Site files.** A key that is missing means "default"; removing a key resets it. Each is checked on push with the same rules as the matching `*_ops` tool where one exists. Not in the folder at all: fonts, languages (`ket.json` is output only), SEO defaults, social links, cookie banner, promotion popups, the coupon look, Advanced CSS. In `site/card.json`, leave the words of other or disabled languages exactly as they are (deleting them is refused), and do not change the cart / buy / wishlist / member-price keys (not available yet).
-- **Not yours to set:** `cfg.emails` of a `form` Element (a push that changes it is refused) and the Google Maps key of a `map` Element (not in the files).
+- **Site files.** A key that is missing means "default"; removing a key resets it. Each is checked on push with the same rules as the matching `*_ops` tool. `site/cookie.json`, `site/popups.json` and `site/coupon-look.json` each hold their whole part, and a push replaces a changed part as a whole. Not in the folder at all: fonts, languages (`ket.json` is output only), SEO defaults, system words other than the card and cookie words, Advanced CSS, and anything without a draft (maintenance, e-mail templates, member privileges, tracking codes). In `site/card.json`, leave the words of other or disabled languages exactly as they are (deleting them is refused), and do not change the cart / buy / wishlist / member-price keys (not available yet).
+- **Guarded:** `cfg.emails` of a `form` Element (who receives customer submissions) can change in a push only when your connection has the `site:publish` permission; otherwise the push is refused. Ask the person first and use only addresses they gave you. The Google Maps key of a `map` Element is not in the files and no tool sets it.
 - **Components.** Declare once in `components/<key>/`, place with `"use": "<key>"`. A placement cannot be edited inside — set its props or detach it. A component cannot be deleted while a page uses it. Adding / deleting a component folder creates / deletes the component.
 - **Read-only** (changes are rejected): `page.json` id / name / locked / zones · `zone` (of an existing Section) and `ai.build` in `section.json` · pages with `"locked": true` · adding or deleting page folders · `kind`, Section `id` and `type` of an existing component.
 - **Tell the shop owner** whenever you change something a person cannot yet change from a back-office screen. `AGENTS.md` lists these (currently the top bar menu, and renaming or deleting a component).
@@ -116,7 +119,7 @@ A problem with rule `conflict` means the server changed **the same thing** after
 | Where | What you get | What to do |
 |---|---|---|
 | A page / Section / words file | The problem names the path | Pull again into a new folder (or merge with git), re-apply your change, push |
-| `site/global.css`, `site/menu.json`, `site/header.json`, `site/design.json`, `site/card.json`, `site/list.json`, `site/detail.json`, `site/blog.json` | The problem carries `remote` = the server's version | Write it next to yours as `site/<name>.remote.<ext>` (e.g. `site/global.remote.css`), merge into your file, pull again, push |
+| `site/global.css` and the `site/*.json` files | The problem carries `remote` = the server's version | Write it next to yours as `site/<name>.remote.<ext>` (e.g. `site/global.remote.css`), merge into your file, pull again, push |
 | `Element.tsx` / `<id>.tsx` | Reported at the source file; there is no remote copy | Pull again or `files_read` that path, merge, push |
 
 Files named `*.remote.*` are **never pushed** (tar and `files_write` both skip them). Keep them while you merge, then delete them.

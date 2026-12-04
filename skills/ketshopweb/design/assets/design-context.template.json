@@ -1,0 +1,44 @@
+{
+  "version": "2.0",
+  "scope": "new_site",
+  "state": "received",
+  "business": {
+    "type": "",
+    "audience": "",
+    "facts": [],
+    "assumptions": []
+  },
+  "marketing": {
+    "goal": "",
+    "positioning": "",
+    "primary_cta": ""
+  },
+  "media": {
+    "mode": "undecided",
+    "generation_approved": false,
+    "references": [],
+    "assets": [],
+    "execution_mode": "prompt_only"
+  },
+  "concepts": [],
+  "approval": {
+    "design_approved": false,
+    "publish_approved": false,
+    "selected_concept": null,
+    "revision": null,
+    "target": null
+  },
+  "capabilities": [],
+  "tokens": {},
+  "sections": [],
+  "qa": {
+    "critical_blockers": [],
+    "checks": []
+  },
+  "project_id": "",
+  "tenant_id": "",
+  "site_id": "",
+  "locale": "",
+  "revision": "",
+  "pages": []
+}
